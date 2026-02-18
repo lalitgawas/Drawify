@@ -92,6 +92,8 @@ app.post("/room",middleware, async (req,res) => {
 
   // @ts-ignore
   const userId=req.userId
+  console.log(userId)
+
   try{
     const room = await prisma.room.create({
     data:{
@@ -109,6 +111,48 @@ app.post("/room",middleware, async (req,res) => {
   }
 
   
+})
+
+app.get("/chats/:roomId", async (req, res) => {
+    try {
+
+        const roomId = Number(JSON.parse(req.params.roomId));
+        console.log("inside http")
+        console.log(roomId)
+        console.log(req.params)
+        const messages = await prisma.chat.findMany({
+            where: {
+                roomId:roomId
+            },
+            orderBy: {
+                id: "desc"
+            },
+            take: 1000
+        });
+
+        res.json({
+            messages
+        })
+    } catch(e) {
+        console.log(e);
+        res.json({
+            messages: []
+        })
+    }
+    
+})
+
+app.get("/room/:slug", async (req, res) => {
+    const slug = req.params.slug;
+    const room = await prisma.room.findFirst({
+        where: {
+            slug
+        }
+    });
+
+    res.json({
+        room
+    })
 })
 
 

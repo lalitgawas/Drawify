@@ -1,8 +1,14 @@
+import dotenv from "dotenv";
+
+dotenv.config({
+  path: "../../packages/db/.env",
+});
+
+
 import WebSocket, { WebSocketServer } from "ws";
 import jwt, { decode, JwtPayload } from "jsonwebtoken";
 import { JWT_SECRET } from "@repo/backend-common/config"
-import prisma from "@repo/db/client"
-// import { partialDeepStrictEqual } from "assert";
+import {prisma} from "@repo/db/client"
 
 const wss = new WebSocketServer({ port: 8081 });
 
@@ -51,12 +57,21 @@ wss.on("connection", (ws, request) => {
     ws
   })
   
-  ws.on("message", function message(data :any)  {
+  ws.on("message", async function message(data)  {
 
-    const parsedData = JSON.parse(data as unknown as string)
+    let parsedData;
+    
+    if(typeof data !== "string"){
+      parsedData = JSON.parse(data.toString());
+    }else{
+      parsedData = JSON.parse(data);
+    }
+    console.log("hello there from ws layer")
+    console.log(parsedData)
+
     if(parsedData.type === "join_room"){
       const user = users.find(x => x.ws === ws);
-      user?.rooms.push(parsedData.room)
+      user?.rooms.push(parsedData.roomId)
     }
 
     if(parsedData.type === "leave_room"){
@@ -65,24 +80,31 @@ wss.on("connection", (ws, request) => {
         return;
       }
 
-      user.rooms = user.rooms.filter(x => x === parsedData.room)
+      user.rooms = user.rooms.filter(x => x === parsedData.roomId)
     }
 
-    if(parsedData.type === "join_room"){
-      const roomId = parsedData.room;
+     if (parsedData.type === "chat") {
+      const roomId = parsedData.roomId;
       const message = parsedData.message;
 
-      users.forEach(user =>{
-        if(user.rooms.includes(roomId)){
+      await prisma.chat.create({
+        data: {
+          roomId: Number(roomId),
+          message,
+          userId
+        }
+      });
+
+      users.forEach(user => {
+        if (user.rooms.includes(roomId)) {
           user.ws.send(JSON.stringify({
-            type:"chat",
-            message:message,
+            type: "chat",
+            message: message,
             roomId
           }))
         }
       })
     }
-
 
   });
 
