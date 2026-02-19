@@ -27,7 +27,6 @@ export default async function initDraw(canvas: HTMLCanvasElement, { roomId }: { 
     let existingShapes: Shape[] = await getExistingShapes(data);
 
     console.log(existingShapes)
-    
     if (!ctx) {
         return
     }
